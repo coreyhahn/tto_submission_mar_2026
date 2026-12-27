@@ -4,6 +4,8 @@ A small chip design for [Tiny Tapeout](https://tinytapeout.com) that computes mo
 
 Given a 256-bit number `a`, it returns `a⁻¹ mod p`, where `p = 2²⁵⁶ − 2³² − 977`. It uses the Bernstein-Yang "divstep" algorithm, which needs only shifts, additions and subtractions, with no multiplier.
 
+**Status:** submitted to Tiny Tapeout for manufacturing. Chips are expected back in early 2027.
+
 | | |
 |---|---|
 | Size | 8x2 Tiny Tapeout tiles |
