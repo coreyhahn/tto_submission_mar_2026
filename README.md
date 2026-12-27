@@ -1,42 +1,51 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# Modular inverse accelerator for secp256k1
 
-# Tiny Tapeout Verilog Project Template
+A small chip design for [Tiny Tapeout](https://tinytapeout.com) that computes modular inverses over the secp256k1 prime field, the arithmetic behind Bitcoin's signatures.
 
-- [Read the documentation for project](docs/info.md)
+Given a 256-bit number `a`, it returns `a⁻¹ mod p`, where `p = 2²⁵⁶ − 2³² − 977`. It uses the Bernstein-Yang "divstep" algorithm, which needs only shifts, additions and subtractions, with no multiplier.
 
-## What is Tiny Tapeout?
+| | |
+|---|---|
+| Size | 8x2 Tiny Tapeout tiles |
+| Clock | 50 MHz target |
+| Interface | 8-bit data in, 8-bit data out |
+| Typical time per inverse | about 200 to 340 clock cycles, plus loading and reading |
+| Language | Verilog |
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+## How it works
 
-To learn more and get started, visit https://tinytapeout.com.
+- **Core:** one divstep unit runs repeatedly, for at most 742 steps. When the next one or two steps are plain shifts, they are done in the same cycle, and the core stops early once the answer is ready.
+- **Loading and reading:** each number moves as 34 bytes, most significant byte first. The next input can be loaded while the current one is being computed.
+- **Error check:** a parity bit on the input and output catches single-bit transfer errors.
+- **Performance counters:** a readout mode reports the cycles and steps used by the last calculation.
+- **Random numbers:** a separate mode returns bytes from three on-chip ring oscillators, with a von Neumann step to reduce bias. Simulation uses a simple stand-in, so the tests do not measure the quality of the randomness.
 
-## Set up your Verilog project
+The run time depends on the input, so this design is not constant-time.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+The [datasheet](docs/info.md) has the pinout, byte format and step-by-step instructions.
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Running the tests
 
-## Enable GitHub actions to build the results page
+You need Python and [Icarus Verilog](https://steveicarus.github.io/iverilog/).
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+```bash
+cd test
+pip install -r requirements.txt
+make
+```
 
-## Resources
+The 33 tests cover known and random inverses, parity errors, back-to-back loading, resets in the middle of an operation, the performance counters and the random number mode.
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+## Source files
 
-## What next?
+| File | Purpose |
+|---|---|
+| `src/tt_um_corey.v` | Top level: pins, loading, reading and modes |
+| `src/byang_inv.v` | Inverse core |
+| `src/byang_divstep.v` | One divstep |
+| `src/trng.v`, `src/ring_osc.v` | Random number generator |
+| `test/test.py` | Tests (cocotb) |
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+## License
+
+Apache 2.0. See [LICENSE](LICENSE).
